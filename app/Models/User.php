@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class User extends Authenticatable
+{
+    use HasApiTokens, HasFactory, Notifiable;
+
+    protected $primaryKey = 'userID';
+    protected $keyType = 'int';
+    public $incrementing = true;
+
+    protected $fillable = [
+        'userID', //for all users
+        'first_name',
+        'middle_name',
+        'last_name',
+        'suffix',
+        'email',
+        'employeeNumber',
+        'date_of_birth',
+        'gender',
+        'phone_number',
+        'specialization',
+        'profile_image',
+        'EmpAddress',
+        'EmpStatus',
+        'reg_number',
+        'status',
+        'Doc_license',
+        'TodaysStatus',
+        'userLevel',
+        'custom_user_level',
+        'password',
+        'reset_token',
+        'reset_expires',
+        'e_signature', // Add this field
+        'e_signature_agreement', // Add this field
+        'otp',
+        'otp_expires_at',
+        'new_email',
+        'email_verification_token',
+        'email_verified_at'
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+        'reset_token',
+        'otp'
+    ];
+
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'otp_expires_at' => 'datetime',
+        'reset_expires' => 'datetime',
+        'e_signature_agreement' => 'boolean'
+    ];
+
+    public function patient(): HasOne
+    {
+        return $this->hasOne(Patient::class, 'userID', 'userID');
+    }
+
+    public function isAdmin(): bool
+    {
+        return strtolower($this->userLevel ?? '') === 'admin';
+    }
+
+    public function isPatient(): bool
+    {
+        return strtolower($this->userLevel ?? '') === 'patient';
+    }
+
+    public function empStatus(): HasOne
+    {
+        return $this->hasOne(EmpStatus::class, 'userID', 'userID');
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class, 'userID');
+    }
+
+    /**
+     * Get the e-signature URL
+     */
+    public function getESignatureUrlAttribute()
+    {
+        return $this->e_signature ? $this->e_signature : null;
+    }
+
+    /**
+     * Check if user has completed e-signature
+     */
+    public function hasESignature(): bool
+    {
+        return !empty($this->e_signature) && $this->e_signature_agreement;
+    }
+}
