@@ -38,19 +38,18 @@ COPY docker/supervisor.conf /etc/supervisor/conf.d/supervisor.conf
 RUN chown -R www-data:www-data /var/www/storage
 RUN chown -R www-data:www-data /var/www/bootstrap/cache
 
+# Copy .env.example to .env (if .env doesn't exist)
+RUN cp .env.example .env 2>/dev/null || :
+
 # Install dependencies
 RUN composer install --no-dev --optimize-autoloader
-
-# Generate application key
-RUN php artisan key:generate
-
-# Optimize Laravel
-RUN php artisan config:cache
-RUN php artisan route:cache
-RUN php artisan view:cache
 
 # Expose port 8000
 EXPOSE 8000
 
 # Start supervisor which manages both nginx and php-fpm
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisor.conf"]
+# Make start script executable
+RUN chmod +x docker/start.sh
+
+# Use the start script
+CMD ["/var/www/docker/start.sh"]
